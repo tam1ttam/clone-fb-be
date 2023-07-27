@@ -30,7 +30,22 @@ module.exports = {
                 user: [userAuth._id, ...userAuth.following]
             })
                 .sort({ createdAt: -1 })
-                .populate('user likes', 'fullname username avatar');
+                .populate('user likes', 'fullname username avatar')
+                .populate({
+                    path: 'comments',
+                    populate: [
+                        {
+                            path: 'user',
+                            model: 'user',
+                            select: 'username fullname avatar'
+                        },
+                        {
+                            path: 'likes',
+                            model: 'user',
+                            select: 'username fullname avatar'
+                        }
+                    ]
+                });
 
             res.send({
                 status: 'successful post',
@@ -50,7 +65,23 @@ module.exports = {
             const updatedData = req.body.data.updatedData;
             const newPost = await Post.findByIdAndUpdate(postId, updatedData, {
                 new: true
-            }).populate('user likes', 'fullname username avatar');
+            })
+                .populate('user likes', 'fullname username avatar')
+                .populate({
+                    path: 'comments',
+                    populate: [
+                        {
+                            path: 'user',
+                            model: 'user',
+                            select: 'username fullname avatar'
+                        },
+                        {
+                            path: 'likes',
+                            model: 'user',
+                            select: 'username fullname avatar'
+                        }
+                    ]
+                });
 
             res.status(200).send({
                 status: 'post update successful',
@@ -70,6 +101,80 @@ module.exports = {
             res.status(200).send({
                 status: 'post delete successful',
                 postData: deletedPost
+            });
+        } catch (error) {
+            next(error);
+        }
+    },
+    likePost: async (req, res, next) => {
+        try {
+            const postId = req.params.id;
+            const user = req.body.userData;
+
+            const post = await Post.findByIdAndUpdate(
+                postId,
+                {
+                    $push: { likes: user }
+                },
+                { new: true }
+            )
+                .populate('likes user', 'avatar username fullname')
+                .populate({
+                    path: 'comments',
+                    populate: [
+                        {
+                            path: 'user',
+                            model: 'user',
+                            select: 'username fullname avatar'
+                        },
+                        {
+                            path: 'likes',
+                            model: 'user',
+                            select: 'username fullname avatar'
+                        }
+                    ]
+                });
+
+            res.status(200).send({
+                status: 'you liked the post',
+                newPost: post
+            });
+        } catch (error) {
+            next(error);
+        }
+    },
+    unlikePost: async (req, res, next) => {
+        try {
+            const postId = req.params.id;
+            const user = req.body.userData;
+
+            const post = await Post.findByIdAndUpdate(
+                postId,
+                {
+                    $pull: { likes: user._id }
+                },
+                { new: true }
+            )
+                .populate('likes user', 'avatar username fullname')
+                .populate({
+                    path: 'comments',
+                    populate: [
+                        {
+                            path: 'user',
+                            model: 'user',
+                            select: 'username fullname avatar'
+                        },
+                        {
+                            path: 'likes',
+                            model: 'user',
+                            select: 'username fullname avatar'
+                        }
+                    ]
+                });
+
+            res.status(200).send({
+                status: 'you unliked the post',
+                newPost: post
             });
         } catch (error) {
             console.log(error);
